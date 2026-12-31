@@ -1,0 +1,25 @@
+name: SLO checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: node --test
+      - name: Verify the synthetic incident
+        run: |
+          status=0
+          node cli.js sample.csv --check > report.json || status=$?
+          test "$status" = 1
+          node cli.js sample.csv --html > report.html
+          grep -q '3414 errors over budget' report.html
